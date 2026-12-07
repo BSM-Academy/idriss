@@ -248,8 +248,8 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     <!-- Étape C : articles -->
     <div class="carte">
       <h3><span class="num">1</span>Tes articles</h3>
-      <p class="doux petit" style="margin:0 0 6px">Chaque article qui part dans un colis : le produit, et aussi ce que le concurrent ajoute dans ses packs (cadeau, accessoire). Un guide ou un e-book = coche « numérique », il ne coûte rien.</p>
-      <div class="tableau"><table id="tabArticles"><thead><tr><th>Article</th><th>Prix (¥)</th><th>Poids (kg)</th><th>Envoi</th><th title="Article numérique : 0 €">Numérique</th><th></th></tr></thead><tbody></tbody></table></div>
+      <p class="doux petit" style="margin:0 0 6px">Chaque article qui part dans un colis : le produit, et aussi ce que le concurrent ajoute dans ses packs (cadeau, accessoire). Un guide ou un e-book ne coûte rien : ne l'ajoute pas.</p>
+      <div class="tableau"><table id="tabArticles"><thead><tr><th>Article</th><th>Prix (¥)</th><th>Poids (kg)</th><th>Envoi</th><th></th></tr></thead><tbody></tbody></table></div>
       <div class="ligne"><button class="btn clair mini" id="ajoutArticle">+ Ajouter un article à la main</button></div>
     </div>
 
@@ -368,6 +368,9 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   var etat={articles:[],offres:[],annonces:[],coches:[],fiches:[],photo:'',devise:'EUR',pays:'France'};
   try{var s=JSON.parse(lire('atelier')||'null');if(s)etat=Object.assign(etat,s)}catch(e){}
   function sauver(){ecrire('atelier',JSON.stringify(etat))}
+  // plus d'articles « numériques » : on retire ceux d'avant (guides, e-books), ils ne coûtent rien
+  etat.offres.forEach(function(o){o.qte=o.qte.filter(function(q,k){return !etat.articles[k]||!etat.articles[k].numerique})});
+  etat.articles=etat.articles.filter(function(x){return !x.numerique});
   var dejaPret=false;
   function atelier(){
     $('compteApify').textContent=lire('compte')?'Apify : '+lire('compte'):'';
@@ -552,14 +555,13 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   $('ajoutArticle').addEventListener('click',function(){ajouterArticle({nom:'',prix:'',kg:'',methode:'NORMAL',numerique:false})});
   function dessinerArticles(){
     var t=$('tabArticles').querySelector('tbody');
-    if(!etat.articles.length){t.innerHTML='<tr><td colspan="6" class="vide">Ajoute ton premier article : son prix en ¥ et son poids, ceux du devis de ton agent.</td></tr>';return}
+    if(!etat.articles.length){t.innerHTML='<tr><td colspan="5" class="vide">Ajoute ton premier article : son prix en ¥ et son poids, ceux du devis de ton agent.</td></tr>';return}
     t.innerHTML=etat.articles.map(function(a,k){
       var opt=METHODES.map(function(m){return '<option value="'+m[0]+'"'+(a.methode===m[0]?' selected':'')+'>'+m[1]+'</option>'}).join('');
       return '<tr data-k="'+k+'"><td style="min-width:180px"><input data-c="nom" value="'+esc(a.nom)+'" placeholder="Ex. appui-tête"></td>'+
         '<td><input class="nb" data-c="prix" inputmode="decimal" value="'+esc(a.prix)+'"'+(a.numerique?' disabled':'')+'></td>'+
         '<td><input class="nb" data-c="kg" inputmode="decimal" value="'+esc(a.kg)+'"'+(a.numerique?' disabled':'')+(!a.numerique&&!nb(a.kg)?' style="border-color:var(--orange)"':'')+'></td>'+
         '<td style="min-width:150px"><select data-c="methode"'+(a.numerique?' disabled':'')+'>'+opt+'</select></td>'+
-        '<td style="text-align:center"><input type="checkbox" data-c="numerique"'+(a.numerique?' checked':'')+' style="width:auto"></td>'+
         '<td><button class="suppr" title="Retirer" data-suppr="'+k+'">×</button></td></tr>';
     }).join('');
     t.querySelectorAll('[data-c]').forEach(function(inp){
