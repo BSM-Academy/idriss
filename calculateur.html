@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idriss · le calculateur de rentabilité</title>
+<meta name="description" content="Idriss trouve ton produit sur 1688, calcule la livraison et te dit si ton offre est rentable : COGS, marge, ROAS BE et ROAS target.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Space+Grotesk:wght@500;700&family=Jost:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sauge:#9DB89A; --sauge-fond:#D5DECF; --noir:#0E100E; --alerte:#E5484D; --orange:#E8A33D; --vert:#4F8A4B;
+  --fond:#EEF2EB; --texte:#0E100E; --gris:#4A524A; --trait:#C3CEBD; --carte:#FFFFFF;
+  --bouton:#0E100E; --bouton-texte:#FFFFFF;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --fond:#121512; --texte:#E8EFE5; --gris:#A9B5A6; --trait:#2E362D; --carte:#1B201B; --sauge-fond:#26302A;
+    --bouton:#9DB89A; --bouton-texte:#0E100E; --vert:#8CC487;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.6 "DM Sans",system-ui,sans-serif}
+.page{max-width:640px;margin:0 auto;padding:20px 16px 40px;min-height:100%;display:flex;flex-direction:column}
+.haut{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-bottom:28px}
+.marque{justify-self:start;display:flex;align-items:center;gap:8px}
+.marque img{width:30px;height:30px}
+.marque span{font:400 16px "Jost",sans-serif;letter-spacing:.06em}
+@media (max-width:560px){.marque span{display:none}}
+.logo{display:flex;align-items:center;gap:8px;font:700 15px "Space Grotesk";letter-spacing:.02em;white-space:nowrap}
+.logo img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid var(--sauge)}
+.jauge{grid-column:1/-1;height:6px;background:var(--sauge-fond);border-radius:99px;overflow:hidden}
+.jauge i{display:block;height:100%;width:0;background:var(--sauge);transition:width .4s ease}
+.ecran{display:none;animation:entre .35s ease}
+.ecran.actif{display:block}
+@keyframes entre{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.ecran{animation:none}.jauge i{transition:none}}
+.partie{display:inline-block;background:var(--sauge);color:var(--noir);font:700 12px "Space Grotesk";text-transform:uppercase;letter-spacing:.08em;padding:4px 10px;border-radius:99px;margin-bottom:14px}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;line-height:1.15;margin:0 0 14px;letter-spacing:-.01em}
+h1{font-size:clamp(30px,7vw,42px)}
+h2{font-size:clamp(25px,5.5vw,32px)}
+h3{font-size:21px;margin-bottom:10px}
+p{margin:0 0 14px}
+.doux{color:var(--gris)}
+.petit{font-size:14px}
+a{color:inherit;text-decoration-color:var(--sauge);text-underline-offset:3px;text-decoration-thickness:2px}
+ol{padding-left:22px;margin:0 0 14px}
+li{margin:8px 0}
+code{font:14.5px ui-monospace,Menlo,monospace;background:var(--sauge-fond);padding:1px 6px;border-radius:6px}
+input,select{font:inherit;color:var(--texte);background:var(--carte);border:2px solid var(--trait);border-radius:10px;padding:8px 10px}
+input:focus,select:focus{outline:none;border-color:var(--sauge)}
+input.grand{width:100%;font-size:20px;padding:14px 16px;border-radius:12px;margin:6px 0 4px}
+.attention{border-left:4px solid var(--alerte);background:var(--carte);padding:12px 14px;border-radius:8px;margin:14px 0;font-size:16px}
+.astuce{border-left:4px solid var(--sauge);background:var(--sauge-fond);padding:12px 14px;border-radius:8px;margin:14px 0;font-size:16px}
+.lien{display:inline-block;background:var(--carte);border:2px solid var(--noir);color:var(--texte);text-decoration:none;font-weight:700;padding:11px 18px;border-radius:12px;margin:4px 0 14px}
+.lien::after{content:" ↗"}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lien{border-color:var(--sauge)}}
+.services{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 16px}
+.service{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.4}
+.service b{display:block;font-family:"Space Grotesk"}
+.service span{color:var(--gris)}
+.actions{display:flex;align-items:center;gap:16px;margin-top:22px}
+.suivant,.btn{font:700 18px "DM Sans";background:var(--bouton);color:var(--bouton-texte);border:0;border-radius:14px;padding:15px 26px;cursor:pointer}
+.btn{font-size:16px;padding:12px 20px;border-radius:12px}
+.btn.clair{background:var(--carte);color:var(--texte);border:2px solid var(--trait)}
+.btn.mini{font-size:14px;padding:7px 12px;border-radius:9px}
+.suivant:disabled,.btn:disabled{opacity:.35;cursor:not-allowed}
+.retour{font:500 15px "DM Sans";background:none;border:0;color:var(--gris);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+details{border-top:1px solid var(--trait);padding:12px 0}
+summary{cursor:pointer;font-weight:700}
+.bulle{position:relative;background:var(--carte);border:1px solid var(--trait);border-radius:18px 18px 18px 4px;padding:12px 16px;font-size:16px;line-height:1.5}
+.bulle b{font-family:"Space Grotesk"}
+.hote{display:grid;grid-template-columns:1fr 40%;align-items:end;gap:6px;margin:0 0 6px}
+.hote-corps{position:relative;display:flex;justify-content:center;animation:arrive .6s ease both}
+.hote-corps::before{content:"";position:absolute;left:8%;right:8%;bottom:-6px;height:22px;border-radius:50%;background:var(--sauge);opacity:.45;filter:blur(6px)}
+.hote-corps img{position:relative;width:100%;height:auto;max-height:420px;object-fit:contain;object-position:bottom}
+.hote .bulle{align-self:center;border-radius:18px 18px 4px 18px;animation:entre .5s .35s ease both}
+@keyframes arrive{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.etat{font-size:15px;margin:8px 0 0;min-height:1.5em}
+.etat.ok{color:var(--vert);font-weight:700}
+.etat.ko{color:var(--alerte);font-weight:700}
+.cote{display:none}
+.bas{margin-top:auto;padding-top:30px;font-size:13px;color:var(--gris);text-align:center}
+.signature{display:flex;align-items:center;justify-content:center;gap:6px}
+.signature img{width:16px;height:16px}
+
+/* ---------- l'atelier ---------- */
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:18px;margin:0 0 18px}
+.carte h3 .num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--sauge);color:var(--noir);font-size:15px;margin-right:8px;vertical-align:2px}
+.onglets{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.onglets button{font:700 14px "DM Sans";border:2px solid var(--trait);background:none;color:var(--texte);padding:7px 12px;border-radius:99px;cursor:pointer}
+.onglets button.on{background:var(--noir);border-color:var(--noir);color:#fff}
+.depot{display:flex;align-items:center;gap:14px;border:2px dashed var(--trait);border-radius:12px;padding:14px;cursor:pointer}
+.depot.survol{border-color:var(--sauge);background:var(--sauge-fond)}
+.depot img{width:84px;height:84px;object-fit:cover;border-radius:10px;background:var(--sauge-fond);flex:none}
+.ligne{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
+.ligne input[type=url]{flex:1;min-width:220px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0 0}
+.annonce{position:relative;border:2px solid var(--trait);border-radius:12px;overflow:hidden;font-size:13px;line-height:1.35;background:var(--carte);cursor:pointer}
+.annonce.coche{border-color:var(--vert);box-shadow:0 0 0 2px var(--vert)}
+.annonce img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--sauge-fond)}
+.annonce .infos{padding:8px}
+.annonce .prix{font:700 16px "Space Grotesk"}
+.annonce .titre{color:var(--gris);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0}
+.annonce .pastille{position:absolute;top:6px;left:6px;background:var(--noir);color:#fff;font:700 11px "Space Grotesk";padding:2px 7px;border-radius:99px}
+.annonce .coche-ok{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--trait);display:grid;place-items:center;font-weight:700}
+.annonce.coche .coche-ok{background:var(--vert);border-color:var(--vert);color:#fff}
+.annonce a{font-weight:700}
+.fiche{border:1px solid var(--trait);border-radius:12px;padding:12px;margin:12px 0 0}
+.fiche-haut{display:flex;gap:12px;align-items:flex-start}
+.fiche-haut img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none}
+.variante{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--trait);font-size:14px}
+.variante:first-of-type{border-top:0}
+.variante b{font-family:"Space Grotesk";white-space:nowrap}
+.tableau{width:100%;overflow-x:auto;margin:10px 0 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--trait);text-align:left;vertical-align:middle}
+th{font:700 12px "Space Grotesk";text-transform:uppercase;letter-spacing:.04em;color:var(--gris);white-space:nowrap}
+td input,td select{padding:6px 8px;font-size:14px;border-radius:8px;width:100%}
+td input.nb{width:84px}
+td input.qte{width:56px;text-align:center}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.suppr{background:none;border:0;color:var(--gris);cursor:pointer;font-size:18px;padding:2px 6px}
+.reglages{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.reglages label{display:block;font-size:13px;font-weight:700;color:var(--gris);margin-bottom:4px}
+.reglages input,.reglages select{width:100%}
+.res td.num b{font-family:"Space Grotesk"}
+.vert{color:var(--vert)} .orange{color:var(--orange)} .rouge{color:var(--alerte)}
+.retenir{background:var(--sauge-fond);border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:15px}
+.retenir ul{margin:6px 0 0;padding-left:20px}
+.chargement::after{content:"";display:inline-block;width:14px;height:14px;margin-left:8px;border:2px solid var(--sauge);border-top-color:transparent;border-radius:50%;animation:tourne .8s linear infinite;vertical-align:-2px}
+@keyframes tourne{to{transform:rotate(360deg)}}
+.vide{color:var(--gris);font-size:15px;padding:10px 0}
+.compte{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--gris);margin:0 0 14px;flex-wrap:wrap}
+
+@media (min-width:960px){
+  .page{max-width:1240px;display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:48px;align-content:start;padding:28px 32px 40px}
+  .haut{grid-column:1/-1}
+  .cote{display:flex;flex-direction:column;align-items:center;gap:14px;grid-column:1;grid-row:2/span 60;position:sticky;top:24px;align-self:start}
+  .cote img{width:100%;max-width:270px;height:auto;max-height:64vh;object-fit:contain;object-position:bottom;transform:scaleX(-1)}
+  .cote-sol{width:70%;height:18px;margin-top:-22px;border-radius:50%;background:var(--sauge);opacity:.45;filter:blur(6px)}
+  .cote-bulle{align-self:stretch;background:var(--carte);border:1px solid var(--trait);border-radius:18px 18px 18px 4px;padding:12px 16px;font-size:15px;line-height:1.45}
+  .cote-bulle b{font-family:"Space Grotesk"}
+  .ecran,.actions,.bas{grid-column:2}
+  .ecran .hote-corps{display:none}
+  .ecran .hote{grid-template-columns:1fr}
+  h1{font-size:44px}h2{font-size:34px}
+}
+.ecran:not([data-etape=atelier]),#actions,.compte,#revoirTuto,.carte:has(#chercher),#carteVariantes{display:none!important}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="haut"><div class="marque" aria-label="BSM Academy"><img src="img/bsm.png" alt=""><span>ACADEMY</span></div><span class="logo"><img src="img/idriss.jpg" alt="">Idriss · ton agent sourcing&nbsp;IA</span><span></span><div class="jauge" aria-hidden="true"><i id="jauge"></i></div></div>
+  <aside class="cote" aria-hidden="true"><div class="cote-bulle" id="coteBulle"></div><img id="coteImg" src="img/idriss-accueil.webp" alt=""><div class="cote-sol"></div></aside>
+
+  <!-- 0. Accueil -->
+  <section class="ecran" data-bouton="C'est parti">
+    <span class="partie">Bienvenue</span>
+    <div class="hote">
+      <div class="bulle">Moi c'est <b>Idriss</b>, ton agent sourcing IA 📦<br><br>Montre-moi la photo d'un produit qui cartonne : je te le trouve chez les usines de <b>1688</b>, je calcule la livraison jusqu'à ton client, et je te dis si l'offre est <b>rentable</b>.</div>
+      <div class="hote-corps"><img src="img/idriss-accueil.webp" alt="Idriss, l'agent sourcing de l'équipe, t'accueille"></div>
+    </div>
+    <h1>On fait connaissance&nbsp;?</h1>
+    <p>5 minutes pour me brancher, une seule fois. Ensuite tu reviens sur cette page quand tu veux sourcer un produit.</p>
+    <p><b>Comment tu t'appelles ?</b></p>
+    <input class="grand" type="text" id="prenom" autocomplete="given-name" placeholder="Ton prénom">
+    <p class="doux petit" style="margin-top:8px">Tout reste sur ce navigateur : tu peux fermer la page et revenir plus tard.</p>
+  </section>
+
+  <!-- 1. Ce qu'il te faut -->
+  <section class="ecran" data-bouton="Suivant">
+    <span class="partie">Avant de commencer</span>
+    <h2><span class="nom"></span>voici comment je travaille</h2>
+    <div class="services">
+      <div class="service"><b>Apify</b><span>mes yeux sur 1688. Compte à toi, gratuit : 5 $ offerts chaque mois</span></div>
+      <div class="service"><b>Le produit</b><span>une photo du produit concurrent (ou le lien de sa photo)</span></div>
+      <div class="service"><b>Ses offres</b><span>les prix du concurrent : produit seul, packs, cadeaux</span></div>
+      <div class="service"><b>Un ordinateur</b><span>c'est plus confortable pour les tableaux</span></div>
+    </div>
+    <div class="astuce">Une recherche coûte environ <b>0,01 $</b>, et la fiche détaillée d'une annonce environ <b>0,003 $</b>. Avec les 5 $ gratuits du mois, tu peux sourcer des centaines de produits sans payer.</div>
+  </section>
+
+  <!-- 2. Compte Apify -->
+  <section class="ecran" data-bouton="J'ai mon compte Apify">
+    <span class="partie">Ton compte Apify</span>
+    <h2>Crée ton compte Apify</h2>
+    <p>Apify, c'est le service qui me laisse regarder sur 1688 à ta place.</p>
+    <ol>
+      <li>Clique sur <b>Ouvrir Apify</b> en bas.</li>
+      <li>Inscris-toi avec <b>Google</b> (le plus simple) ou ton e-mail.</li>
+      <li>Apify te pose quelques questions : réponds ce que tu veux, ça ne change rien.</li>
+      <li>Reste sur le plan <b>Free</b> : pas besoin de carte bancaire.</li>
+    </ol>
+    <a class="lien" href="https://console.apify.com/sign-up" target="_blank" rel="noopener">Ouvrir Apify</a>
+    <p class="doux petit">Tu as déjà un compte ? Connecte-toi, puis clique sur le bouton.</p>
+  </section>
+
+  <!-- 3. Clé Apify -->
+  <section class="ecran" data-bouton="Suivant" data-etape="cle">
+    <span class="partie">Ta clé Apify</span>
+    <h2>Donne-moi ta clé Apify</h2>
+    <ol>
+      <li>Clique sur <b>Ouvrir ma clé Apify</b> en bas : la page « API &amp; Integrations » s'ouvre.</li>
+      <li>Dans le cadre <b>Personal API tokens</b>, clique sur l'icône <b>copier</b> (les deux petits carrés) à droite de ta clé.</li>
+      <li>Reviens ici et colle-la dans le champ (Cmd+V sur Mac, Ctrl+V sur PC).</li>
+    </ol>
+    <a class="lien" href="https://console.apify.com/settings/integrations" target="_blank" rel="noopener">Ouvrir ma clé Apify</a>
+    <input class="grand" type="password" id="cle" placeholder="apify_api_..." autocomplete="off" spellcheck="false">
+    <div class="ligne" style="margin-top:6px"><button class="btn" id="verifier">Vérifier ma clé</button></div>
+    <p class="etat" id="etatCle"></p>
+    <div class="attention">Ta clé reste <b>uniquement sur ce navigateur</b> et ne part que chez Apify. Ne la donne jamais à personne : elle permet de dépenser tes crédits Apify.</div>
+  </section>
+
+  <!-- 4. L'atelier -->
+  <section class="ecran" data-fin data-etape="atelier">
+    <span class="partie">Le calculateur d'Idriss</span>
+    <p>Tu as déjà les prix de ton agent ? Tape tes articles et les offres du concurrent : je calcule ta rentabilité en euros. Pour que je trouve le produit sur 1688 moi-même, <a href="./">lance Idriss</a>.</p>
+    <div class="compte"><span id="compteApify"></span><span><button class="retour" id="changerCle">Changer de clé Apify</button></span></div>
+
+    <!-- Étape A : chercher -->
+    <div class="carte">
+      <h3><span class="num">1</span>Le produit à sourcer</h3>
+      <div class="onglets" role="tablist"><button class="on" data-source="fichier">Envoyer une photo</button><button data-source="lien">Coller le lien de la photo</button></div>
+      <div id="srcFichier">
+        <label class="depot" id="depot"><img id="vignette" alt=""><span><b>Clique ou glisse la photo ici</b><br><span class="doux petit">La photo principale du produit concurrent, sur fond simple de préférence.</span></span><input type="file" id="fichier" accept="image/*" hidden></label>
+      </div>
+      <div id="srcLien" hidden>
+        <p class="doux petit">Sur la page du concurrent : clic droit sur la photo du produit → <b>Copier l'adresse de l'image</b>, puis colle-la ici.</p>
+        <div class="ligne" style="margin-top:0"><input type="url" id="lienPhoto" placeholder="https://.../products/photo.jpg"></div>
+      </div>
+      <div class="ligne"><button class="btn" id="chercher">Chercher sur 1688</button><span class="doux petit">≈ 0,01 $ de tes crédits Apify</span></div>
+      <p class="etat" id="etatRecherche"></p>
+      <div id="resultats"></div>
+    </div>
+
+    <!-- Étape B : variantes -->
+    <div class="carte" id="carteVariantes" hidden>
+      <h3><span class="num">2</span>Les prix exacts</h3>
+      <p class="doux petit" style="margin:0">Je regarde dans chaque annonce cochée toutes les variantes, leur prix et le poids. Choisis la variante qui a <b>les mêmes pièces</b> que le produit du concurrent, chez le vendeur sérieux (des ventes) le moins cher.</p>
+      <div class="ligne"><button class="btn" id="voirVariantes" disabled>Voir les variantes</button><span class="doux petit" id="coutVariantes"></span></div>
+      <p class="etat" id="etatVariantes"></p>
+      <div id="fiches"></div>
+    </div>
+
+    <!-- Étape C : articles -->
+    <div class="carte">
+      <h3><span class="num">1</span>Tes articles</h3>
+      <p class="doux petit" style="margin:0 0 6px">Chaque article qui part dans un colis : le produit, et aussi ce que le concurrent ajoute dans ses packs (cadeau, accessoire). Un guide ou un e-book = coche « numérique », il ne coûte rien.</p>
+      <div class="tableau"><table id="tabArticles"><thead><tr><th>Article</th><th>Prix (¥)</th><th>Poids (kg)</th><th>Envoi</th><th title="Article numérique : 0 €">Numérique</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="ligne"><button class="btn clair mini" id="ajoutArticle">+ Ajouter un article à la main</button></div>
+    </div>
+
+    <!-- Étape D : offres -->
+    <div class="carte">
+      <h3><span class="num">2</span>Les offres du concurrent</h3>
+      <p class="doux petit" style="margin:0 0 6px">Une ligne par offre, avec le <b>prix payé</b> (pas le prix barré) et combien de chaque article elle contient (2 pour un pack de 2).</p>
+      <div class="reglages" style="max-width:260px"><div><label for="devise">Devise des prix du concurrent</label><select id="devise"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>CAD</option><option>AUD</option></select></div></div>
+      <div class="tableau"><table id="tabOffres"><thead></thead><tbody></tbody></table></div>
+      <div class="ligne"><button class="btn clair mini" id="ajoutOffre">+ Ajouter une offre</button></div>
+    </div>
+
+    <!-- Étape E : réglages + résultat -->
+    <div class="carte">
+      <h3><span class="num">3</span>Est-ce que c'est rentable&nbsp;?</h3>
+      <div class="reglages">
+        <div><label for="pays">Pays de tes clients</label><select id="pays"></select></div>
+        <div><label for="fraisPct">Frais de paiement (%)</label><input id="fraisPct" type="number" step="0.1" min="0" value="5.9"></div>
+        <div><label for="fraisFixe">Frais fixes par commande (€)</label><input id="fraisFixe" type="number" step="0.01" min="0" value="0.26"></div>
+        <div><label for="margeCible">Bénéfice net visé (%)</label><input id="margeCible" type="number" step="1" min="0" max="80" value="20"></div>
+      </div>
+      <p class="doux petit" style="margin:8px 0 0" id="infoTaux"></p>
+      <div class="tableau"><table class="res" id="tabRes"><thead><tr><th>Offre</th><th>Prix</th><th>Produits</th><th>Livraison</th><th>COGS</th><th>COGS %</th><th>Multi</th><th>Frais</th><th>Marge</th><th>ROAS BE</th><th>ROAS target</th></tr></thead><tbody></tbody></table></div>
+      <div class="retenir" id="retenir" hidden></div>
+      <details><summary>Comment je calcule</summary>
+        <p class="petit"><b>COGS</b> = prix des articles sur 1688 + livraison jusqu'à ton client. Les articles d'une commande partent dans un colis par type d'envoi (normal, cosmétique, électronique…).<br>
+        <b>Multi</b> = prix de vente ÷ COGS. Vise au moins ×3.<br>
+        <b>Frais</b> = frais de paiement (% du prix) + frais fixes.<br>
+        <b>Marge</b> = prix − COGS − frais : ce qui reste pour payer la pub.<br>
+        <b>ROAS BE</b> = prix ÷ marge : en dessous, tu perds de l'argent.<br>
+        <b>ROAS target</b> = prix ÷ (marge − bénéfice visé) : le ROAS qu'il te faut pour garder ton bénéfice net.</p>
+        <p class="petit doux">Livraison : tarifs d'un agent chinois relevés le <span id="dateTarifs"></span>, au taux de change du jour. C'est une estimation : le devis de ton agent fait foi (poids réel, carton, frais de préparation).</p>
+      </details>
+    </div>
+    <div class="ligne" style="justify-content:space-between"><button class="btn clair mini" id="nouveau">Nouveau produit</button><button class="retour" id="revoirTuto">Revoir le branchement</button></div>
+  </section>
+
+  <div class="actions" id="actions"><button class="suivant" id="suivant">Continuer</button><button class="retour" id="retour">Retour</button></div>
+  <div class="bas"><div class="signature"><img src="img/bsm.png" alt="">BSM Academy</div></div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+  var P='idriss-';
+  var lire=function(k){try{return localStorage.getItem(P+k)||''}catch(e){return ''}};
+  var ecrire=function(k,v){try{localStorage.setItem(P+k,v)}catch(e){}};
+  var $=function(id){return document.getElementById(id)};
+  var ecrans=[].slice.call(document.querySelectorAll('.ecran'));
+  var suivant=$('suivant'), retour=$('retour'), prenom=$('prenom'), cle=$('cle');
+  var cleOk=lire('cle-ok')==='1';
+  var i=ecrans.length-1; cleOk=true;
+  prenom.value=lire('prenom'); cle.value=lire('cle');
+
+  // suivi formateur : prénom + étape, une fois par étape, au formulaire Google de suivi BSM Academy
+  var SUIVI='https://docs.google.com/forms/d/e/1FAIpQLSchD1c4E1w4WVzkTA_DuHZreRPDqZhlw8uf0kC3Ia4udKRSqg/formResponse';
+  function suivi(etape){
+    var p=prenom.value.trim(); if(!p||lire('suivi-'+etape))return;
+    try{fetch(SUIVI,{method:'POST',mode:'no-cors',body:new URLSearchParams({'entry.609854161':p,'entry.2108766158':'','entry.264842827':etape})}).then(function(){ecrire('suivi-'+etape,'1')},function(){})}catch(e){}
+  }
+  function noms(){
+    var p=prenom.value.trim();
+    document.querySelectorAll('.nom').forEach(function(e){e.textContent=p?p+', ':''});
+    if(i===0)suivant.disabled=!p;
+    if(ecrans[i].dataset.etape==='cle')suivant.disabled=!cleOk;
+  }
+  function montre(n,haut){
+    i=n;
+    ecrans.forEach(function(e,k){e.classList.toggle('actif',k===i)});
+    var e=ecrans[i], fin=e.hasAttribute('data-fin');
+    $('jauge').style.width=(100*i/(ecrans.length-1))+'%';
+    $('actions').style.display=fin?'none':'flex';
+    suivant.textContent=e.dataset.bouton||'Continuer';
+    retour.style.visibility=i===0?'hidden':'visible';
+    var pt=e.querySelector('.partie');
+    if(i===0)bulle("Je t'accompagne pour me brancher 👋",false);
+    else if(fin)bulle("<b>Je suis prêt.</b><br>Envoie-moi la photo du produit, je m'occupe du reste 💪",true);
+    else bulle('<b>'+(pt?pt.textContent:'')+'</b><br>Étape '+i+' sur '+(ecrans.length-2)+' : je suis là si tu bloques.',false);
+    suivant.disabled=false; noms();
+    if(fin)atelier();
+    if(haut!==false)window.scrollTo({top:0,behavior:'smooth'});
+    if(i===0)setTimeout(function(){prenom.focus()},50);
+  }
+  function bulle(html,salut){$('coteBulle').innerHTML=html;$('coteImg').src=salut?'img/idriss-salut.webp':'img/idriss-accueil.webp'}
+  prenom.addEventListener('input',function(){ecrire('prenom',prenom.value);noms()});
+  prenom.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&prenom.value.trim()){suivi('Idriss · 1. A commencé');montre(1)}});
+  suivant.addEventListener('click',function(){
+    if(i===0)suivi('Idriss · 1. A commencé');
+    if(ecrans[i].dataset.etape==='cle')suivi('Idriss · 2. Clé Apify branchée');
+    if(i<ecrans.length-1)montre(i+1);
+  });
+  retour.addEventListener('click',function(){if(i>0)montre(i-1)});
+
+  // ---------- clé Apify ----------
+  var API='https://api.apify.com/v2';
+  function entetes(json){var h={Authorization:'Bearer '+cle.value.trim()};if(json)h['Content-Type']=json;return h}
+  cle.addEventListener('input',function(){cleOk=false;ecrire('cle-ok','');ecrire('cle',cle.value.trim());$('etatCle').textContent='';noms()});
+  $('verifier').addEventListener('click',verifierCle);
+  cle.addEventListener('keydown',function(ev){if(ev.key==='Enter')verifierCle()});
+  function verifierCle(){
+    var e=$('etatCle'); e.className='etat chargement'; e.textContent='Je vérifie';
+    fetch(API+'/users/me',{headers:entetes()}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(d){
+      cleOk=true; ecrire('cle-ok','1'); ecrire('compte',d.data.username+' · plan '+((d.data.plan&&d.data.plan.id)||'FREE'));
+      e.className='etat ok'; e.textContent='✓ C\'est bon : connecté au compte Apify « '+d.data.username+' ».'; noms();
+    }).catch(function(s){cleOk=false;ecrire('cle-ok','');e.className='etat ko';
+      e.textContent=s===401?'Cette clé ne marche pas. Recopie-la avec le bouton copier d\'Apify.':'Je n\'arrive pas à joindre Apify. Vérifie ta connexion et réessaie.';noms()});
+  }
+  $('changerCle').addEventListener('click',function(){montre(3)});
+  $('revoirTuto').addEventListener('click',function(){montre(1)});
+
+  // ---------- données de l'atelier ----------
+  var METHODES=[['NORMAL','Normal'],['COSMETIC','Cosmétique (liquide, crème, poudre)'],['ELECTRONIC','Électronique (batterie)'],['CLOTHING','Vêtement, textile'],['NORMAL_FAST','Normal express'],['ELECTRONIC_FAST','Électronique express']];
+  var PAYS_FR={'France':'France','Belgium':'Belgique','Switzerland':'Suisse','Germany':'Allemagne','Italy':'Italie','Spain':'Espagne','Portugal':'Portugal','Netherlands':'Pays-Bas','Austria':'Autriche','United Kingdom':'Royaume-Uni','Ireland':'Irlande','United States':'États-Unis','Canada':'Canada','Poland':'Pologne','Sweden':'Suède','Denmark':'Danemark','Norway':'Norvège','Finland':'Finlande','Greece':'Grèce','Czech Republic':'République tchèque','Slovakia':'Slovaquie','Slovenia':'Slovénie','Hungary':'Hongrie','Romania':'Roumanie','Bulgaria':'Bulgarie','Croatia':'Croatie','Cyprus':'Chypre','Estonia':'Estonie','Latvia':'Lettonie','Lithuania':'Lituanie','Turkey':'Turquie','Israel':'Israël','United Arab Emirates':'Émirats arabes unis','Saudi Arabia':'Arabie saoudite','Qatar':'Qatar','Kuwait':'Koweït','Bahrain':'Bahreïn','Jordan':'Jordanie','Lebanon':'Liban','Egypt':'Égypte','South Africa':'Afrique du Sud','Nigeria':'Nigeria','Kenya':'Kenya','Ghana':'Ghana','Angola':'Angola','Rwanda':'Rwanda','Tanzania':'Tanzanie','Uganda':'Ouganda','Japan':'Japon','South Korea':'Corée du Sud','Singapore':'Singapour','Malaysia':'Malaisie','Thailand':'Thaïlande','Vietnam':'Viêt Nam','Philippines':'Philippines','Pakistan':'Pakistan','New Zealand':'Nouvelle-Zélande','Mexico':'Mexique','Brazil':'Brésil','Peru':'Pérou'};
+  function nomPays(p){var m=p.match(/^Australia \((.+)\)$/);return m?'Australie ('+m[1].replace('区',' zone').replace('ZONE','zone ')+')':(PAYS_FR[p]||p)}
+  var TARIFS=null, TAUX=null, tauxDate='';
+  var etat={articles:[],offres:[],annonces:[],coches:[],fiches:[],photo:'',devise:'EUR',pays:'France'};
+  try{var s=JSON.parse(lire('atelier')||'null');if(s)etat=Object.assign(etat,s)}catch(e){}
+  function sauver(){ecrire('atelier',JSON.stringify(etat))}
+  var dejaPret=false;
+  function atelier(){
+    $('compteApify').textContent=lire('compte')?'Apify : '+lire('compte'):'';
+    suivi('Idriss · Calculateur ouvert');
+    if(dejaPret){calculer();return}
+    dejaPret=true;
+    Promise.all([
+      fetch('data/tarifs.json').then(function(r){return r.json()}),
+      fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=CNY,USD,GBP,CHF,CAD,AUD').then(function(r){return r.json()}).catch(function(){return null})
+    ]).then(function(res){
+      TARIFS=res[0];
+      if(res[1]&&res[1].rates){TAUX=res[1].rates;tauxDate=res[1].date}
+      else{TAUX={"AUD":1.6444,"CAD":1.5412,"CHF":0.9223,"CNY":7.2049,"GBP":0.83413,"USD":1.0801};tauxDate=''} // taux du 04/12/2026, si l'API ne répond pas
+      TAUX.EUR=1;
+      $('dateTarifs').textContent=new Date(TARIFS.releve_le).toLocaleDateString('fr-FR');
+      var liste={};Object.keys(TARIFS.grilles).forEach(function(k){liste[k.split('|')[0]]=1});
+      var ps=Object.keys(liste).sort(function(a,b){return nomPays(a).localeCompare(nomPays(b),'fr')});
+      $('pays').innerHTML=ps.map(function(p){return '<option value="'+esc(p)+'">'+esc(nomPays(p))+'</option>'}).join('');
+      $('pays').value=etat.pays; $('devise').value=etat.devise;
+      dessinerAnnonces(); dessinerFiches(); dessinerArticles(); dessinerOffres(); calculer();
+    });
+  }
+
+  // ---------- outils ----------
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function f2(x){return x==null||isNaN(x)?'—':x.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function nb(v){v=parseFloat(String(v).replace(',','.'));return isNaN(v)?0:v}
+  function court(s,n){s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s}
+  function eurDeCny(x){return TAUX?x/TAUX.CNY:null}
+  function messageErreur(s,quoi){
+    if(s===401)return 'Ta clé Apify ne marche plus. Clique sur « Changer de clé Apify » en haut.';
+    if(s===402||s===403)return 'Apify refuse : tes crédits du mois sont peut-être épuisés. Regarde ton solde sur console.apify.com (menu Billing).';
+    if(s==='temps')return 'Apify a mis trop de temps à répondre. Réessaie dans une minute.';
+    return 'Souci pendant '+quoi+' ('+s+'). Réessaie dans une minute.';
+  }
+  function acteur(id,entree,attente){
+    var ctrl=new AbortController(), t=setTimeout(function(){ctrl.abort()},(attente+30)*1000);
+    return fetch(API+'/acts/'+id+'/run-sync-get-dataset-items?timeout='+attente,{method:'POST',headers:entetes('application/json'),body:JSON.stringify(entree),signal:ctrl.signal})
+      .then(function(r){clearTimeout(t);if(!r.ok)throw r.status;return r.json()},function(e){clearTimeout(t);throw e&&e.name==='AbortError'?'temps':'réseau'});
+  }
+
+  // ---------- 1. photo ----------
+  var source='fichier';
+  document.querySelectorAll('[data-source]').forEach(function(b){b.addEventListener('click',function(){
+    source=b.dataset.source; document.querySelectorAll('[data-source]').forEach(function(x){x.classList.toggle('on',x===b)});
+    $('srcFichier').hidden=source!=='fichier'; $('srcLien').hidden=source!=='lien';
+  })});
+  var fichierChoisi=null;
+  $('fichier').addEventListener('change',function(){if(this.files[0])prendreFichier(this.files[0])});
+  var depot=$('depot');
+  ['dragenter','dragover'].forEach(function(t){depot.addEventListener(t,function(e){e.preventDefault();depot.classList.add('survol')})});
+  ['dragleave','drop'].forEach(function(t){depot.addEventListener(t,function(e){e.preventDefault();depot.classList.remove('survol')})});
+  depot.addEventListener('drop',function(e){var f=e.dataTransfer.files[0];if(f&&/^image\//.test(f.type))prendreFichier(f)});
+  function prendreFichier(f){fichierChoisi=f;$('vignette').src=URL.createObjectURL(f)}
+  if(etat.photo){$('vignette').src=etat.photo}
+
+  function jpegReduit(f){ // 1688 refuse les images trop lourdes : 800 px max, JPEG
+    return new Promise(function(ok,ko){
+      var img=new Image(); img.onload=function(){
+        var k=Math.min(1,800/Math.max(img.width,img.height)), c=document.createElement('canvas');
+        c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+        var g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+        c.toBlob(function(b){b?ok(b):ko('image')},'image/jpeg',0.88);
+      }; img.onerror=function(){ko('image')}; img.src=URL.createObjectURL(f);
+    });
+  }
+  function envoyerPhoto(f){ // la photo va dans le stockage Apify de l'élève, qui donne une adresse publique
+    var magasin;
+    return jpegReduit(f).then(function(b){
+      return fetch(API+'/key-value-stores?name=idriss-photos',{method:'POST',headers:entetes()}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(d){
+        magasin=d.data.id; var k='photo-'+Date.now();
+        return fetch(API+'/key-value-stores/'+magasin+'/records/'+k,{method:'PUT',headers:entetes('image/jpeg'),body:b}).then(function(r){if(!r.ok)throw r.status;return API+'/key-value-stores/'+magasin+'/records/'+k});
+      });
+    }).then(function(url){
+      return fetch(url).then(function(r){if(!r.ok)throw 'prive';return url});
+    });
+  }
+  function lienPhoto(u){
+    u=u.trim(); if(u.indexOf('//')===0)u='https:'+u;
+    if(/cdn\.shopify\.com|\/cdn\/shop\//.test(u)){u=u.replace(/([?&])width=\d+&?/,'$1').replace(/[?&]$/,'');u+=(u.indexOf('?')<0?'?':'&')+'width=800'}
+    return u;
+  }
+
+  $('chercher').addEventListener('click',function(){
+    var e=$('etatRecherche'), b=this;
+    var depart;
+    if(source==='fichier'){
+      if(!fichierChoisi){e.className='etat ko';e.textContent='Choisis d\'abord la photo du produit.';return}
+      e.className='etat chargement'; e.textContent='J\'envoie ta photo';
+      depart=envoyerPhoto(fichierChoisi);
+    }else{
+      var u=$('lienPhoto').value; if(!/^https?:\/\/|^\/\//.test(u.trim())){e.className='etat ko';e.textContent='Colle l\'adresse complète de la photo (elle commence par https://).';return}
+      depart=Promise.resolve(lienPhoto(u));
+    }
+    b.disabled=true;
+    depart.then(function(url){
+      etat.photo=url; if(source!=='fichier')$('vignette').src=url;
+      e.className='etat chargement'; e.textContent='Je fouille 1688 avec ta photo, ça prend environ 1 minute';
+      var bleu=acteur('blueskyscraper~1688-image-search-scraper',{mode:'image',imageUrls:[url],maxResultsPerInput:24,maxItems:24,translateToEnglish:true},240).catch(function(s){return {erreur:s}});
+      var crawl=acteur('crawleast~1688-image-search-scraper',{imageUrls:[url],maxImages:1,maxResultsPerImage:16,enrichDetails:false,maxTotalChargeUsd:0.1},240).catch(function(s){return {erreur:s}});
+      return Promise.all([bleu,crawl]);
+    }).then(function(r){
+      var a=[], vus={};
+      function ajoute(x){var cle=(x.url||'').split('?')[0];if(!cle||vus[cle])return;vus[cle]=1;a.push(x)}
+      if(Array.isArray(r[0]))r[0].forEach(function(x){ajoute({url:x.url,prix:x.priceCny,ventes:x.soldCount,pub:!!x.isAd,titre:x.titleEn||x.title,image:x.image,vendeur:x.supplierName})});
+      var c=Array.isArray(r[1])&&r[1][0]&&r[1][0].status==='OK'?r[1][0].results||[]:[];
+      c.forEach(function(x){ajoute({url:x.detailUrl,prix:x.priceYuan,ventes:x.bookedCount,pub:false,titre:x.title,image:x.imageUrl,moq:x.moq})});
+      if(!a.length){var s=r[0]&&r[0].erreur||r[1]&&r[1].erreur;throw s||'vide'}
+      a.sort(function(x,y){return (x.pub?1:0)-(y.pub?1:0)}); // ordre de ressemblance d'Apify, les annonces PUB à la fin
+      etat.annonces=a; etat.coches=[]; etat.fiches=[]; sauver();
+      e.className='etat ok'; e.textContent='✓ '+a.length+' annonces trouvées, les plus ressemblantes d\'abord. Coche celles qui sont exactement ton produit (même forme, mêmes pièces).';
+      dessinerAnnonces(); dessinerFiches(); suivi('Idriss · 4. Première recherche 1688');
+    }).catch(function(s){
+      e.className='etat ko';
+      if(s==='prive')e.textContent='Ton compte Apify garde les photos privées. Utilise plutôt l\'onglet « Coller le lien de la photo ».';
+      else if(s==='image')e.textContent='Je n\'arrive pas à lire cette photo. Essaie une autre image (JPG ou PNG).';
+      else if(s==='vide')e.textContent='Rien trouvé avec cette photo. Essaie une autre photo du produit, sur fond simple.';
+      else e.textContent=messageErreur(s,'la recherche');
+    }).then(function(){b.disabled=false});
+  });
+
+  function dessinerAnnonces(){
+    var z=$('resultats'), a=etat.annonces||[];
+    $('carteVariantes').hidden=!a.length;
+    if(!a.length){z.innerHTML='';return}
+    z.innerHTML='<div class="grille">'+a.map(function(x,k){
+      var on=etat.coches.indexOf(k)>=0;
+      return '<div class="annonce'+(on?' coche':'')+'" data-k="'+k+'" role="checkbox" aria-checked="'+on+'" tabindex="0">'+
+        (x.pub?'<span class="pastille">PUB</span>':'')+'<span class="coche-ok">'+(on?'✓':'')+'</span>'+
+        '<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(x.image)+'" alt="">'+
+        '<div class="infos"><div class="prix">'+(x.prix!=null?esc(x.prix)+' ¥':'?')+(TAUX&&x.prix?' <span class="doux" style="font:400 12px DM Sans">≈ '+f2(eurDeCny(nb(x.prix)))+' €</span>':'')+'</div>'+
+        '<div class="titre">'+esc(x.titre)+'</div><div class="doux">'+(x.ventes?esc(x.ventes)+' ventes':'pas de ventes affichées')+'</div>'+
+        '<a href="'+esc(x.url)+'" target="_blank" rel="noopener">Voir sur 1688 ↗</a></div></div>';
+    }).join('')+'</div>';
+    z.querySelectorAll('.annonce').forEach(function(d){
+      function bascule(ev){if(ev.target.tagName==='A')return;var k=+d.dataset.k,p=etat.coches.indexOf(k);if(p>=0)etat.coches.splice(p,1);else etat.coches.push(k);sauver();dessinerAnnonces()}
+      d.addEventListener('click',bascule); d.addEventListener('keydown',function(ev){if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();bascule(ev)}});
+    });
+    var n=etat.coches.length; $('voirVariantes').disabled=!n;
+    $('voirVariantes').textContent=n?'Voir les variantes des '+n+' annonce'+(n>1?'s':'')+' cochée'+(n>1?'s':''):'Coche d\'abord les bonnes annonces';
+    $('coutVariantes').textContent=n?'≈ '+f2(0.003*n+0.005)+' $ de tes crédits Apify':'';
+  }
+
+  // ---------- 2. variantes ----------
+  $('voirVariantes').addEventListener('click',function(){
+    var e=$('etatVariantes'), b=this, urls=etat.coches.map(function(k){return etat.annonces[k].url});
+    b.disabled=true; e.className='etat chargement'; e.textContent='J\'ouvre chaque annonce, environ 1 minute';
+    acteur('blueskyscraper~1688-image-search-scraper',{mode:'image',startUrls:urls.map(function(u){return {url:u}}),includeDetails:true,includeVariants:true,translateToEnglish:true,maxItems:urls.length+2},280)
+    .then(function(d){
+      if(!d.length)throw 'vide';
+      etat.fiches=d.map(function(x){
+        var vus={}, v=[];
+        (x.skus||[]).slice().sort(function(a,b){return nb(a.priceCny)-nb(b.priceCny)}).forEach(function(s){var c=s.variant+'|'+s.priceCny;if(vus[c])return;vus[c]=1;v.push({prix:s.priceCny,nom:s.variantEn||s.variant,zh:s.variant})});
+        if(!v.length)v.push({prix:x.priceCny||x.priceMinCny,nom:'(une seule version)',zh:''});
+        var an=etat.annonces.filter(function(a){return (a.url||'').split('?')[0]===(x.url||'').split('?')[0]})[0]||{};
+        return {url:x.url,titre:x.titleEn||x.title,image:x.image||an.image,kg:x.weightKgMax||x.weightKgMin||null,ventes:an.ventes,variantes:v.slice(0,40)};
+      });
+      sauver(); e.className='etat ok'; e.textContent='✓ Clique sur « Prendre » à côté de la bonne variante : je l\'ajoute à tes articles.'; dessinerFiches();
+    }).catch(function(s){e.className='etat ko';e.textContent=s==='vide'?'Je n\'ai pas pu ouvrir ces annonces. Réessaie, ou coche d\'autres annonces.':messageErreur(s,'la lecture des annonces')})
+    .then(function(){b.disabled=false});
+  });
+  function dessinerFiches(){
+    var z=$('fiches'), f=etat.fiches||[];
+    z.innerHTML=f.map(function(x,k){
+      return '<div class="fiche"><div class="fiche-haut"><img referrerpolicy="no-referrer" src="'+esc(x.image)+'" alt=""><div><b>'+esc(court(x.titre,90))+'</b><br><span class="doux petit">'+(x.ventes?esc(x.ventes)+' ventes · ':'')+'poids : '+(x.kg?f2(x.kg)+' kg'+(x.kg<0.15?' <b class="orange">(bizarre, à vérifier)</b>':''):'<b class="orange">pas indiqué, à remplir</b>')+' · <a href="'+esc(x.url)+'" target="_blank" rel="noopener">voir ↗</a></span></div></div>'+
+        x.variantes.map(function(v,j){return '<div class="variante"><span>'+esc(court(v.nom,110))+(v.zh&&v.zh!==v.nom?' <span class="doux">· '+esc(court(v.zh,40))+'</span>':'')+'</span><span style="display:flex;gap:10px;align-items:center"><b>'+esc(v.prix)+' ¥</b><button class="btn mini" data-f="'+k+'" data-v="'+j+'">Prendre</button></span></div>'}).join('')+'</div>';
+    }).join('');
+    z.querySelectorAll('[data-f]').forEach(function(b){b.addEventListener('click',function(){
+      var x=etat.fiches[+b.dataset.f], v=x.variantes[+b.dataset.v];
+      ajouterArticle({nom:v.nom&&v.nom!=='(une seule version)'?court(v.nom,40):court(x.titre,40),prix:nb(v.prix),kg:x.kg||'',methode:'NORMAL',numerique:false,source:x.url});
+      b.textContent='Ajouté ✓'; setTimeout(function(){b.textContent='Prendre'},1500);
+    })});
+  }
+
+  // ---------- 3. articles ----------
+  function ajouterArticle(a){
+    etat.articles.push(a);
+    if(!etat.offres.length)etat.offres.push({nom:'Produit seul',prix:'',qte:[]});
+    etat.offres.forEach(function(o){while(o.qte.length<etat.articles.length)o.qte.push(etat.articles.length===1?1:0)});
+    sauver(); dessinerArticles(); dessinerOffres(); calculer();
+  }
+  $('ajoutArticle').addEventListener('click',function(){ajouterArticle({nom:'',prix:'',kg:'',methode:'NORMAL',numerique:false})});
+  function dessinerArticles(){
+    var t=$('tabArticles').querySelector('tbody');
+    if(!etat.articles.length){t.innerHTML='<tr><td colspan="6" class="vide">Ajoute ton premier article : son prix en ¥ et son poids, ceux du devis de ton agent.</td></tr>';return}
+    t.innerHTML=etat.articles.map(function(a,k){
+      var opt=METHODES.map(function(m){return '<option value="'+m[0]+'"'+(a.methode===m[0]?' selected':'')+'>'+m[1]+'</option>'}).join('');
+      return '<tr data-k="'+k+'"><td style="min-width:180px"><input data-c="nom" value="'+esc(a.nom)+'" placeholder="Ex. appui-tête"></td>'+
+        '<td><input class="nb" data-c="prix" inputmode="decimal" value="'+esc(a.prix)+'"'+(a.numerique?' disabled':'')+'></td>'+
+        '<td><input class="nb" data-c="kg" inputmode="decimal" value="'+esc(a.kg)+'"'+(a.numerique?' disabled':'')+(!a.numerique&&!nb(a.kg)?' style="border-color:var(--orange)"':'')+'></td>'+
+        '<td style="min-width:150px"><select data-c="methode"'+(a.numerique?' disabled':'')+'>'+opt+'</select></td>'+
+        '<td style="text-align:center"><input type="checkbox" data-c="numerique"'+(a.numerique?' checked':'')+' style="width:auto"></td>'+
+        '<td><button class="suppr" title="Retirer" data-suppr="'+k+'">×</button></td></tr>';
+    }).join('');
+    t.querySelectorAll('[data-c]').forEach(function(inp){
+      inp.addEventListener(inp.type==='checkbox'||inp.tagName==='SELECT'?'change':'input',function(){
+        var k=+inp.closest('tr').dataset.k, c=inp.dataset.c;
+        etat.articles[k][c]=inp.type==='checkbox'?inp.checked:inp.value;
+        sauver(); if(c==='numerique'){dessinerArticles()} if(c==='nom'){dessinerOffres()} if(c==='kg'){inp.style.borderColor=nb(inp.value)?'':'var(--orange)'} calculer();
+      });
+    });
+    t.querySelectorAll('[data-suppr]').forEach(function(b){b.addEventListener('click',function(){
+      var k=+b.dataset.suppr; etat.articles.splice(k,1); etat.offres.forEach(function(o){o.qte.splice(k,1)});
+      sauver(); dessinerArticles(); dessinerOffres(); calculer();
+    })});
+  }
+
+  // ---------- 4. offres ----------
+  $('ajoutOffre').addEventListener('click',function(){
+    var n=etat.offres.length+1;
+    etat.offres.push({nom:'Offre '+n,prix:'',qte:etat.articles.map(function(a,k){return k===0?n:0})});
+    sauver(); dessinerOffres(); calculer();
+  });
+  $('devise').addEventListener('change',function(){etat.devise=this.value;sauver();calculer()});
+  function dessinerOffres(){
+    var t=$('tabOffres');
+    t.querySelector('thead').innerHTML='<tr><th>Offre</th><th>Prix ('+esc(etat.devise)+')</th>'+etat.articles.map(function(a,k){return '<th title="'+esc(a.nom)+'">'+esc(court(a.nom||'Article '+(k+1),14))+'</th>'}).join('')+'<th></th></tr>';
+    if(!etat.offres.length){t.querySelector('tbody').innerHTML='<tr><td colspan="3" class="vide">Ajoute d\'abord un article.</td></tr>';return}
+    t.querySelector('tbody').innerHTML=etat.offres.map(function(o,k){
+      return '<tr data-k="'+k+'"><td style="min-width:150px"><input data-o="nom" value="'+esc(o.nom)+'"></td><td><input class="nb" data-o="prix" inputmode="decimal" value="'+esc(o.prix)+'" placeholder="0,00"></td>'+
+        etat.articles.map(function(a,j){return '<td><input class="qte" type="number" min="0" step="1" data-q="'+j+'" value="'+(o.qte[j]||0)+'"></td>'}).join('')+
+        '<td><button class="suppr" title="Retirer" data-suppro="'+k+'">×</button></td></tr>';
+    }).join('');
+    t.querySelectorAll('[data-o]').forEach(function(inp){inp.addEventListener('input',function(){etat.offres[+inp.closest('tr').dataset.k][inp.dataset.o]=inp.value;sauver();calculer()})});
+    t.querySelectorAll('[data-q]').forEach(function(inp){inp.addEventListener('input',function(){etat.offres[+inp.closest('tr').dataset.k].qte[+inp.dataset.q]=Math.max(0,Math.round(nb(inp.value)));sauver();calculer()})});
+    t.querySelectorAll('[data-suppro]').forEach(function(b){b.addEventListener('click',function(){etat.offres.splice(+b.dataset.suppro,1);sauver();dessinerOffres();calculer()})});
+  }
+
+  // ---------- 5. calcul ----------
+  ['pays','fraisPct','fraisFixe','margeCible'].forEach(function(id){
+    var v=lire('reglage-'+id); if(v&&id!=='pays')$(id).value=v;
+    $(id).addEventListener(id==='pays'?'change':'input',function(){if(id==='pays'){etat.pays=this.value;sauver()}else ecrire('reglage-'+id,this.value);calculer()});
+  });
+  function livraisonRmb(pays,methode,g){
+    var cle=pays+'|'+methode, l=TARIFS.grilles[cle];
+    if(!l||g>=(TARIFS.poids_max_g[cle]||Infinity))return null;
+    var t=l[0]; l.forEach(function(x){if(g>=x[0])t=x});
+    return t[1]*g/1000+t[2]+t[3];
+  }
+  function calculer(){
+    if(!TARIFS||!TAUX)return;
+    var pays=$('pays').value, pct=nb($('fraisPct').value)/100, fixe=nb($('fraisFixe').value), mc=nb($('margeCible').value)/100;
+    var cny=1/TAUX.CNY, vente=1/(TAUX[etat.devise]||1);
+    $('infoTaux').textContent='Taux de change '+(tauxDate?'du '+new Date(tauxDate).toLocaleDateString('fr-FR'):'approximatif (hors ligne)')+' : 1 € = '+f2(TAUX.CNY)+' ¥'+(etat.devise!=='EUR'?' · 1 '+etat.devise+' = '+f2(vente)+' €':'')+'. Tout le tableau est en euros.';
+    var lignes=[], rows=[];
+    etat.offres.forEach(function(o){
+      var p=nb(o.prix)*vente, prod=0, colis={}, vide=true, manque=[];
+      etat.articles.forEach(function(a,j){
+        var q=o.qte[j]||0; if(!q||a.numerique)return; vide=false;
+        prod+=q*nb(a.prix)*cny; colis[a.methode]=(colis[a.methode]||0)+q*nb(a.kg)*1000;
+      });
+      var liv=0; Object.keys(colis).forEach(function(m){var r=livraisonRmb(pays,m,Math.max(colis[m],1));if(r==null)manque.push(m);else liv+=r*cny});
+      if(!p||vide){rows.push('<tr><td>'+esc(o.nom)+'</td><td colspan="10" class="doux">'+(!p?'prix à remplir':'aucun article dans cette offre')+'</td></tr>');return}
+      if(manque.length){rows.push('<tr><td>'+esc(o.nom)+'</td><td class="num">'+f2(p)+' €</td><td colspan="9" class="rouge">Pas de livraison '+manque.map(function(m){return METHODES.filter(function(x){return x[0]===m})[0][1].toLowerCase()}).join(', ')+' vers ce pays (ou colis de plus de 20 kg)</td></tr>');return}
+      var cogs=prod+liv, fr=p*pct+fixe, net=p-cogs-fr, be=net>0?p/net:null, tg=net-mc*p>0?p/(net-mc*p):null, cp=cogs/p*100;
+      lignes.push({nom:o.nom,p:p,cogs:cogs,cp:cp,net:net,be:be,tg:tg,multi:p/cogs});
+      rows.push('<tr><td><b>'+esc(o.nom)+'</b></td><td class="num">'+f2(p)+' €</td><td class="num">'+f2(prod)+' €</td><td class="num">'+f2(liv)+' €</td><td class="num"><b>'+f2(cogs)+' €</b></td>'+
+        '<td class="num '+(cp<=30?'vert':cp<=40?'orange':'rouge')+'"><b>'+Math.round(cp)+' %</b></td><td class="num">×'+f2(p/cogs)+'</td><td class="num">'+f2(fr)+' €</td>'+
+        '<td class="num '+(net>0?'':'rouge')+'"><b>'+f2(net)+' €</b></td><td class="num"><b>'+(be?f2(be):'perte')+'</b></td><td class="num"><b>'+(tg?f2(tg):'impossible')+'</b></td></tr>');
+    });
+    $('tabRes').querySelector('tbody').innerHTML=rows.join('')||'<tr><td colspan="11" class="vide">Remplis tes articles et les offres du concurrent : le calcul se fait tout seul.</td></tr>';
+    var r=$('retenir');
+    if(!lignes.length){r.hidden=true;return}
+    var meilleure=lignes.filter(function(l){return l.tg}).sort(function(a,b){return a.tg-b.tg})[0];
+    var pire=lignes.slice().sort(function(a,b){return b.cp-a.cp})[0];
+    var pts=[];
+    if(meilleure)pts.push('Ta meilleure offre : <b>'+esc(meilleure.nom)+'</b>, il te faut un ROAS de <b>'+f2(meilleure.tg)+'</b> pour garder '+Math.round(mc*100)+' % de bénéfice net (rentable dès '+f2(meilleure.be)+').');
+    else pts.push('<span class="rouge">Aucune offre ne permet d\'atteindre '+Math.round(mc*100)+' % de bénéfice net.</span> Monte les prix ou trouve moins cher.');
+    if(pire.cp>40)pts.push('<b>'+esc(pire.nom)+'</b> : le COGS fait '+Math.round(pire.cp)+' % du prix, c\'est lourd. Vise 30 % ou moins.');
+    else pts.push('COGS entre '+Math.round(Math.min.apply(null,lignes.map(function(l){return l.cp})))+' et '+Math.round(Math.max.apply(null,lignes.map(function(l){return l.cp})))+' % du prix : '+(pire.cp<=30?'très confortable.':'correct.'));
+    if(etat.articles.some(function(a){return !a.numerique&&!nb(a.kg)}))pts.push('<span class="orange">Un article n\'a pas de poids : la livraison est sous-estimée.</span>');
+    pts.push('Demande ensuite le vrai prix à ton agent : son devis remplace mon estimation.');
+    r.hidden=false; r.innerHTML='<b>Ce qu\'il faut retenir</b><ul><li>'+pts.join('</li><li>')+'</li></ul>';
+    if(meilleure)bulle('<b>'+esc(meilleure.nom)+'</b><br>ROAS target '+f2(meilleure.tg)+' · COGS '+Math.round(meilleure.cp)+' %',true);
+  }
+
+  $('nouveau').addEventListener('click',function(){
+    if(!confirm('Repartir de zéro pour un nouveau produit ? Les articles et les offres actuels seront effacés.'))return;
+    etat.articles=[];etat.offres=[];etat.annonces=[];etat.coches=[];etat.fiches=[];etat.photo='';fichierChoisi=null;
+    $('vignette').removeAttribute('src');$('lienPhoto').value='';$('etatRecherche').textContent='';$('etatVariantes').textContent='';
+    sauver();dessinerAnnonces();dessinerFiches();dessinerArticles();dessinerOffres();calculer();window.scrollTo({top:0,behavior:'smooth'});
+  });
+
+  montre(i,false);
+})();
+</script>
+</body>
+</html>
